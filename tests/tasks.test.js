@@ -55,6 +55,25 @@ describe('GET /tasks', () => {
 });
 
 describe('POST /tasks', () => {
+  test.each(['low', 'medium', 'high'])('creates a task with priority %s', async (priority) => {
+    const res = await request(app).post('/tasks').send({ title: 'New Task', priority });
+    expect(res.status).toBe(201);
+    expect(res.body.title).toBe('New Task');
+    const saved = await request(app).get('/tasks/' + res.body.id);
+    expect(saved.status).toBe(200);
+    expect(saved.body.title).toBe('New Task');
+  });
+
+  test.each(['urgent', 'HIGH', '', null, false, 0, ['low'], {}].map(priority => ({ priority })))(
+    'rejects invalid priority $priority without creating a task',
+    async ({ priority }) => {
+      const res = await request(app).post('/tasks').send({ title: 'New Task', priority });
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ error: 'priority must be one of: low, medium, high' });
+      expect(db.prepare('SELECT COUNT(*) AS count FROM tasks').get().count).toBe(0);
+    }
+  );
+
   test('creates a task with valid data', async () => {
     const res = await request(app)
       .post('/tasks')

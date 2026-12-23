@@ -159,9 +159,12 @@ router.get('/tasks', (req, res) => {
 });
 
 router.post('/tasks', (req, res) => {
-  const { title, description, project_id, assignee_id, due_date } = req.body;
+  const { title, description, project_id, assignee_id, due_date, priority } = req.body;
   if (!title || !isNonEmptyString(title)) {
     return res.status(400).json({ error: 'title is required' });
+  }
+  if (priority !== undefined && !['low', 'medium', 'high'].includes(priority)) {
+    return res.status(400).json({ error: 'priority must be one of: low, medium, high' });
   }
   if (project_id) {
     const project = db.prepare('SELECT id FROM projects WHERE id = ?').get(parseInt(project_id));
